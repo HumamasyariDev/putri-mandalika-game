@@ -9,7 +9,7 @@ const NAME={e:['Village elder','Tetua desa'],m:['Putri Mandalika','Putri Mandali
 Object.assign(mem,{vm:mem.vm??.8,vs:mem.vs??.9,shake:mem.shake!==false});
 let ac,snd=null,score='menu';
 function vol(){if(!snd)return;const q=v=>v*v*1.250;snd.musV.gain.value=q(mem.vm);snd.sfxV.gain.value=q(mem.vs)}
-function audio(){if(ac){if(ac.state!='running'&&!paused)ac.resume();return}try{ac=new AudioContext({latencyHint:'interactive'});snd=new Sound(ac);snd.ready('waves','birds');vol();snd.theme(score)}catch{ac=null;snd=null}}
+function audio(){if(ac){if(ac.state!='running'&&!paused)ac.resume();return}try{ac=new AudioContext({latencyHint:'interactive'});snd=new Sound(ac);snd.ready('waves','birds');vol();snd.theme(score,.35)}catch{ac=null;snd=null}}
 const music=(n,h)=>{score=n;if(snd)snd.theme(n);if(h!=null)heat=h};let heat=0;
 /* place a sound in the world: quieter with distance, left or right of the view */
 const near_=(x,z,far=22)=>{const dx=x-P.x,dz=z-P.z,d=hypot(dx,dz);return{v:cl(1-d/far)**1.500,p:cl((dx*cos(yaw)-dz*sin(yaw))/9,-.85,.85)}};
@@ -233,7 +233,7 @@ function frame(ms){raf=0;const real=(ms-last)/1000||.016;last=ms;const dt0=min(.
 
 /* --- input --- */
 const typeKey=e=>e.key.toLowerCase();
-addEventListener('keydown',e=>{if(!$('splash').classList.contains('on'))audio();else return enter();const k=typeKey(e);if(/^(arrow|\s$| $)/.test(k))e.preventDefault();if(e.repeat)return;keys[k]=1;
+addEventListener('keydown',e=>{audio();const k=typeKey(e);if(/^(arrow|\s$| $)/.test(k))e.preventDefault();if(e.repeat)return;keys[k]=1;
  if(mode=='drum'&&drum.hit){const l={arrowleft:0,a:0,arrowdown:1,s:1,arrowright:2,d:2}[k];if(l!=null)drum.hit(l)}
  if(k=='escape'||k=='p')pause();if(mode=='talk'&&(k==' '||k=='enter'||k=='e'))actQ=1;else if(mode=='play'){if(k==' ')jumpQ=.15;if(k=='shift')dashQ=.15;if(k=='e'||k=='enter')actQ=1}});
 addEventListener('keyup',e=>keys[typeKey(e)]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0;joy.x=joy.y=0});
@@ -262,7 +262,7 @@ for(const k of['vm','vs'])$(k).addEventListener('input',e=>{audio();mem[k]=e.tar
 document.querySelectorAll('.setB').forEach(b=>b.addEventListener('click',()=>{audio();fx('open');words();show('settings')}));click('setX',()=>show('settings',0));
 document.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&b!=document._h&&e.pointerType=='mouse'&&!b.closest('#hud,#drum,#talk'))fx('hover');document._h=b});
 /* the first tap opens the game and lets the browser play sound */
-let entered=false;function enter(){if(entered)return;entered=true;audio();fx('chapter');show('splash',0);show('menu')}$('splash').addEventListener('click',enter);
+let entered=false;function enter(){if(entered)return;entered=true;knock()}const knock=door({files:SOUNDS,words:()=>L([['Preparing the island','Enter','Sound starts as you enter'],['Menyiapkan pulau','Masuk','Suara menyala begitu kamu masuk']]),quiet:()=>!mem.vm&&!mem.vs,wake:audio,open(){entered=true;fx('chapter');show('menu')}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode!='menu')pause(true);if(ac)ac.suspend()}else{if(ac)ac.resume();if(!raf)raf=requestAnimationFrame(frame)}});
-addEventListener('resize',resize);setQuality(mem.q==1?0:touch?1:2);menu();show('menu',0);show('splash');$('load').remove();raf=requestAnimationFrame(frame);
+addEventListener('resize',resize);setQuality(mem.q==1?0:touch?1:2);menu();show('menu',0);raf=requestAnimationFrame(frame);
 window.segara={enter,get snd(){return snd},get score(){return score},get heat(){return heat},P,chars,mem,LAMPS,CAMP,start,get mode(){return mode},get goals(){return goals},drum,act(){actQ=1},turn(a){yaw=a},H,ren,scene};

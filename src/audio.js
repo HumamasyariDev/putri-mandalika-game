@@ -1,6 +1,15 @@
 /* ===== sound: adaptive gamelan score, nature, effects, character voices ===== */
 /* one download per file, kept in memory; two more tries when the connection drops */
 const BYTES={},grab=u=>BYTES[u]??=(async()=>{for(const w of[0,500,1500]){if(w)await new Promise(r=>setTimeout(r,w));try{const r=await fetch(u);if(r.ok)return await r.arrayBuffer()}catch{}}delete BYTES[u];return null})();
+/* the door: everything is downloaded first, then one tap opens the page and, because browsers only allow sound after a tap, starts the music in the same moment.
+   Where sound is already allowed (or switched off) the page opens by itself */
+const SOUNDS=['waves','birds','fire','gulls','thunder1','thunder2','thunder3','rain','howl','trees','crickets','bowl','jungle','under'].map(n=>['sound/'+n+'.mp3',140]);
+function door({files,enough=8,words,quiet,wake,open}){const el=$('load'),sum=files.reduce((a,f)=>a+f[1],0),t0=performance.now();let got=0,q=0,ready=false,gone=false;window.READY=1;
+ const tell=()=>{const p=got/sum;el.style.setProperty('--p',p);$('loadT').textContent=words()[0]+' '+Math.floor(p*100)+'%';$('loadB').textContent=words()[1];$('loadN').textContent=words()[2]};tell();
+ const go=()=>{if(gone)return;gone=true;wake();el.classList.add('bye');setTimeout(()=>el.remove(),700);open()};
+ const done=()=>{if(ready)return;ready=true;wake();setTimeout(()=>{if(quiet()||!ac||ac.state=='running')go();else el.classList.add('ready')},160)};
+ el.addEventListener('click',()=>{wake();if(ready)go()});addEventListener('keydown',e=>{if(gone)return;e.stopImmediatePropagation();if(['Enter',' '].includes(e.key)){e.preventDefault();wake();if(ready)go()}},true);
+ Promise.all(Array.from({length:6},async()=>{while(q<files.length){const f=files[q++];await grab(f[0]);got+=f[1];if(!ready&&!gone)tell();if(performance.now()-t0>25e3&&q>enough)done()}})).then(done);return go}
 const SLEN=[0,2,5,7,9],PENT=[0,2,4,7,9],MIN=[0,3,5,7,10];
 const I=[0,4,7],V=[-5,-1,2],vi=[-3,0,4],IV=[-7,-3,0],i_=[0,3,7],VI=[-4,0,3],VII=[-2,2,5],iv=[-7,-4,0];
 /* the SEGARA melody: heard in the menu, at rest, at the farewell and in full at the end */
