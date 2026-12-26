@@ -39,7 +39,7 @@ const lazy=f=>{let k,l;const g=()=>{if(!k){k=new Kit();f(k)}return k};g.low=()=>
 
 /* uniforms every material shares */
 const U={uT:{value:0},uSun:{value:[.5,.7,.5]},uSunC:{value:[1,1,1]},uAmb:{value:[.5,.5,.6]},uGnd:{value:[.3,.3,.3]},uTop:{value:[.2,.4,.6]},uHor:{value:[1,.7,.5]},uFog:{value:.008},uDisc:{value:[0,.2,-1]},uDiscC:{value:[1,.9,.7,.05]},uStar:{value:0},uCloud:{value:[1,.8,.7,.6]},uSeaA:{value:[.4,.85,.8]},uSeaB:{value:[.03,.3,.36]},
- uFocus:{value:[0,0,0,0]},uDepth:{value:0},uShadow:{value:null},uSh:{value:1},uGrain:{value:2048},uC:{value:[0,0,0]},uR:{value:[1,0,0]},uU:{value:[0,1,0]},uLamp:{value:new Float32Array(24)},uFlash:{value:0}};
+ uFocus:{value:[0,0,0,0]},uDepth:{value:0},uShadow:{value:null},uSh:{value:1},uGrain:{value:2048},uFine:{value:1},uC:{value:[0,0,0]},uR:{value:[1,0,0]},uU:{value:[0,1,0]},uLamp:{value:new Float32Array(24)},uFlash:{value:0}};
 const NOISE=`float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}`;
 const FOGF=`uniform vec3 uHor,uSun,uSunC,uDisc;uniform float uFog,uFlash;vec3 fogged(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);d/=l;float f=1.-exp(-pow(l*uFog,1.7));vec3 k=uHor+uSunC*.22*pow(max(dot(d,normalize(uDisc)),0.),6.);return mix(c,k,f)+uFlash*.25;}`;
@@ -60,13 +60,15 @@ else if(b>6.5&&b<7.5){float q=sin(p.x*4.6+uT*7.+o.x*3.);p.z+=q*.13;p.y+=cos(p.x*
 vec4 w=modelMatrix*vec4(p,1.);if(sw>0.){float q=uT*1.3+w.x*.23+w.z*.31;w.x+=(sin(q)+.4*sin(q*2.7))*sw;w.z+=cos(q*.8)*sw*.6;w.y+=sin(q*1.9+position.x*3.)*sw*.25;}
 vW=w.xyz;vC=aCol;vX=vec3(b,sw,aX.z);vN=normalize(mat3(modelMatrix)*n);vec3 q=vW-uC;vD=dot(q,-uSun)/60.+.5;
 if(uDepth>.5)gl_Position=vec4(dot(q,uR)/28.,dot(q,uU)/28.,vD*2.-1.,1.);else gl_Position=projectionMatrix*viewMatrix*w;}`;
-const FS=`uniform vec4 uFocus;uniform float uDepth,uSh,uT,uCh,uGrain;uniform vec3 uAmb,uGnd,uC,uR,uU;uniform sampler2D uShadow;uniform vec4 uLamp[6],uTint;varying vec3 vC,vN,vW,vX;varying float vD;${FOGF}${NOISE}
+const FS=`uniform vec4 uFocus;uniform float uDepth,uSh,uT,uCh,uGrain,uFine;uniform vec3 uAmb,uGnd,uC,uR,uU;uniform sampler2D uShadow;uniform vec4 uLamp[6],uTint;varying vec3 vC,vN,vW,vX;varying float vD;${FOGF}${NOISE}
 float un(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 /* songket: gold thread diamonds drawn per pixel. vC = cell x, cell y, packed colour */
 vec3 songket(vec3 k,float l){float h=floor(k.z*262143.+.5);vec3 a=vec3(floor(h/4096.),mod(floor(h/64.),64.),mod(h,64.))/63.,gd=vec3(.98,.76,.3)*(.86+.14*sin(k.x*90.));float w=.012+l*.006;vec2 f=abs(fract(k.xy)-.5);float d=f.x+f.y;vec3 c=mix(a*.68,a,smoothstep(.5-w,.5+w,d));
 c=mix(c,gd,smoothstep(w+.022,.022,abs(d-.5)));c=mix(c,mix(a,vec3(1.,.72,.52),.8),smoothstep(w+.02,.02,abs(d-.29)));c=mix(c,gd,smoothstep(.12+w,.12,d));vec2 e=abs(fract(k.xy+.5)-.5);c=mix(c,gd,smoothstep(.085+w,.085,e.x+e.y));
 float y=k.y;c=mix(c,gd,max(smoothstep(.34,.3,y),smoothstep(w,.0,abs(y-.46)-.03)));if(y<.3)c=mix(c,a*.8,smoothstep(.5,.4,abs(fract(k.x*2.)-.5)*2.+abs(y-.15)*4.));return c*(.95+.05*sin(k.x*150.)*sin(k.y*110.));}
-float shade(vec3 N){vec3 q=vW+N*(uCh>.5?.1:vX.y>.001?.42:.09)-uC;vec2 u=vec2(dot(q,uR),dot(q,uU))/56.+.5;vec2 e=abs(u-.5);float edge=max(e.x,e.y);if(edge>.49||uSh<.5)return 1.;float d=dot(q,-uSun)/60.+.5-.0012,s=0.,T=uGrain;vec2 g=u*T-.5,f=fract(g),b=(floor(g)-.5)/T;vec2 w0=1.-f,w2=f;
+float shade(vec3 N){vec3 q=vW+N*(uCh>.5?.1:vX.y>.001?.42:.09)-uC;vec2 u=vec2(dot(q,uR),dot(q,uU))/56.+.5;vec2 e=abs(u-.5);float edge=max(e.x,e.y);if(edge>.49||uSh<.5)return 1.;float d=dot(q,-uSun)/60.+.5-.0012,s=0.,T=uGrain;
+if(uFine<.5){vec2 g=u*T-.5,f=fract(g),b=(floor(g)+.5)/T;float k=1./T;s=mix(mix(step(d,un(texture2D(uShadow,b))),step(d,un(texture2D(uShadow,b+vec2(k,0.)))),f.x),mix(step(d,un(texture2D(uShadow,b+vec2(0.,k)))),step(d,un(texture2D(uShadow,b+vec2(k,k)))),f.x),f.y);return mix(s,1.,smoothstep(.42,.49,edge));}
+vec2 g=u*T-.5,f=fract(g),b=(floor(g)-.5)/T;vec2 w0=1.-f,w2=f;
 for(int j=0;j<3;j++)for(int i=0;i<3;i++){vec2 o=vec2(float(i),float(j));float wx=i==0?w0.x:i==1?1.:w2.x,wy=j==0?w0.y:j==1?1.:w2.y;s+=wx*wy*step(d,un(texture2D(uShadow,b+o/T)));}return mix(s*.25,1.,smoothstep(.42,.49,edge));}
 void main(){if(uDepth>.5){vec4 e=fract(vD*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;return;}
 if(vX.z>-.5&&(uFocus.w<.5||distance(vW,uFocus.xyz)>1.25)){float dd=fract(dot(floor(gl_FragCoord.xy),vec2(.754878,.569840)));vec3 cw=vW-cameraPosition;if(dd>smoothstep(.5,1.5,length(cw)))discard;if(uFocus.w>.5){vec3 ax=uFocus.xyz-cameraPosition;float tt=dot(cw,ax)/dot(ax,ax);if(tt<.84){float rr=length(cw-ax*tt);if(dd*.92+.08>smoothstep(.3,1.05,rr+max(0.,tt-.7)*4.))discard;}}}
@@ -76,7 +78,7 @@ if(vX.z>2.5){vec3 g=normalize(cross(vec3(0.,1.,0.),N)+vec3(1e-4));float u=dot(vW
 if(vX.z<-.5){float q=ns(vW.xz*1.3)*.55+ns(vW.xz*5.)*.3+ns(vW.xz*17.)*.15;B*=.8+.36*q;B=mix(B,B*vec3(1.1,1.04,.8),smoothstep(.5,.75,ns(vW.xz*.32+4.)));B=mix(B,B*vec3(.66,.62,.6),smoothstep(.42,.06,vW.y));}
 float nl=dot(N,uSun),sd=shade(N),wr=uCh>.5?-.36:-.12,df=smoothstep(wr,1.,nl)*mix(sd,1.,uCh*.12);vec3 L=mix(uGnd,uAmb,N.y*.5+.5)+uSunC*df;
 if(uCh>.5){float tm=smoothstep(-.5,.05,nl)*smoothstep(.55,.05,nl);L+=uSunC*vec3(.34,.11,.05)*tm;L+=(uAmb*.24+uSunC*vec3(.13,.1,.08))*max(dot(N,V),0.);}
-for(int i=0;i<6;i++){vec3 d=uLamp[i].xyz-vW;float r=length(d);L+=vec3(1.,.62,.28)*uLamp[i].w*(.35+.65*max(dot(N,d/r),0.))/(1.+r*r*.16);}
+for(int i=0;i<6;i++){if(uLamp[i].w<=0.)continue;vec3 d=uLamp[i].xyz-vW;float r=length(d);L+=vec3(1.,.62,.28)*uLamp[i].w*(.35+.65*max(dot(N,d/r),0.))/(1.+r*r*.16);}
 vec3 c=B*L;float rim=pow(1.-max(dot(N,V),0.),3.);c+=rim*(uAmb*.35+uSunC*.18)*(vX.z<-.5?.15:1.)*(.4+B);if(uCh>.5){vec3 hv=normalize(uSun+V);c+=uSunC*.05*sd*pow(max(dot(N,hv),0.),22.);}c=1.-exp(-c*1.3);float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,1.18);
 c=mix(c,B*(1.05+.1*sin(uT*9.+vW.x*4.)),vX.z>1.5?0.:clamp(vX.z,0.,1.));c=mix(c,uTint.rgb,uTint.a*(.45+.55*rim));gl_FragColor=vec4(fogged(c,vW),1.);}`;
 const mat=(o={})=>new T.ShaderMaterial({uniforms:{...U,uCh:{value:0},uL:{value:[0,0,0,0]},uA:{value:[0,0,0,0]},uB:{value:[0,0,0,0]},uHd:{value:[0,0,0,0]},uK:{value:[0,0,1,0]},uGrip:{value:.3},uTint:{value:[1,1,1,0]}},vertexShader:VS,fragmentShader:FS,side:T.DoubleSide,...o});
@@ -102,7 +104,7 @@ void main(){vec3 V=cameraPosition-vW;float l=length(V);V/=l;float dp=max(-vH,0.)
 vec3 c=mix(uSeaA,uSeaB,1.-exp(-dp*.72));float F=.04+.96*pow(1.-max(dot(N,V),0.),4.);vec3 R=reflect(-V,N);vec3 s=mix(uHor,uTop,pow(clamp(R.y*1.4,0.,1.),.6));c=mix(c,s,clamp(F,0.,.75));
 vec3 D=normalize(uDisc);float sp=pow(max(dot(R,D),0.),180.)*1.6+pow(max(dot(R,D),0.),18.)*.22;c+=uSunC*sp;
 float ca=ns(p*1.5+vec2(t*.35,-t*.2))+ns(p*1.7-vec2(t*.3,t*.25));c+=uSeaA*smoothstep(.09,.0,abs(ca-1.))*.3*exp(-dp*1.1);
-for(int i=0;i<6;i++){vec3 d=uLamp[i].xyz-vW;vec3 h=normalize(normalize(d)+V);c+=vec3(1.,.62,.28)*uLamp[i].w*(pow(max(dot(N,h),0.),40.)*1.1+.1)/(1.+dot(d,d)*.1);}
+for(int i=0;i<6;i++){if(uLamp[i].w<=0.)continue;vec3 d=uLamp[i].xyz-vW;vec3 h=normalize(normalize(d)+V);c+=vec3(1.,.62,.28)*uLamp[i].w*(pow(max(dot(N,h),0.),40.)*1.1+.1)/(1.+dot(d,d)*.1);}
 float n=ns(p*1.9+t*.3)*.6+ns(p*5.)*.4;float e=smoothstep(.2+.1*sin(t*1.1+p.x*.15),.0,dp-n*.14);float b=smoothstep(.72,.95,sin(dp*7.5-t*1.25+n*2.6)*.5+.5)*exp(-dp*2.2)*.75;float m=clamp(e+b+smoothstep(.45,.95,vB+n*.25)*step(.05,vB),0.,1.);c=mix(c,vec3(.97,1.,.98)*(uAmb*.62+uSunC*.5+.2),m*.92);
 float al=mix(.62,.97,1.-exp(-dp*1.5));al=max(al,m);al*=smoothstep(.12,-.02,vH);gl_FragColor=vec4(fogged(c,vW),al);}`}));sea.renderOrder=2;scene.add(sea);noShadow.push(sea)};
 
@@ -134,20 +136,28 @@ const setMood=(m,sp=.7,snap)=>{moodName=m;moodSpeed=sp;if(snap)light(0,1)};
 /* height and grass cover as a picture the graphics card can read */
 let HT={value:null};
 /* renderer with one soft shadow picture around the player */
-let film=true,A0,B0,B1;const QG=geom({position:[-1,-1,0,3,-1,0,-1,3,0]}),QS=new T.Scene(),QV=`varying vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`,quad=(u,f)=>{const m=new T.ShaderMaterial({uniforms:u,vertexShader:QV,fragmentShader:f,depthTest:false,depthWrite:false});return m},QM=new T.Mesh(QG,null);QM.frustumCulled=false;QS.add(QM);
+let film=true,A0,B0,B1,beat=0;const QG=geom({position:[-1,-1,0,3,-1,0,-1,3,0]}),QS=new T.Scene(),QV=`varying vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`,quad=(u,f)=>{const m=new T.ShaderMaterial({uniforms:u,vertexShader:QV,fragmentShader:f,depthTest:false,depthWrite:false});return m},QM=new T.Mesh(QG,null);QM.frustumCulled=false;QS.add(QM);
 const mBright=quad({tA:{value:null},uP:{value:[0,0,0]}},`uniform sampler2D tA;uniform vec3 uP;varying vec2 vU;vec3 s(vec2 o){vec3 c=texture2D(tA,vU+o*uP.xy).rgb;float l=max(c.r,max(c.g,c.b));return c*smoothstep(.8,1.05,l);}void main(){gl_FragColor=vec4((s(vec2(1.,1.))+s(vec2(-1.,1.))+s(vec2(1.,-1.))+s(vec2(-1.,-1.)))*.25,1.);}`),
 mBlur=quad({tA:{value:null},uP:{value:[0,0,0]}},`uniform sampler2D tA;uniform vec3 uP;varying vec2 vU;void main(){vec3 c=texture2D(tA,vU).rgb*.196;vec2 d=uP.xy;c+=(texture2D(tA,vU+d*1.41).rgb+texture2D(tA,vU-d*1.41).rgb)*.297;c+=(texture2D(tA,vU+d*3.29).rgb+texture2D(tA,vU-d*3.29).rgb)*.095;c+=(texture2D(tA,vU+d*5.18).rgb+texture2D(tA,vU-d*5.18).rgb)*.01;gl_FragColor=vec4(c,1.);}`),
 mFilm=quad({tA:{value:null},tB:{value:null},uP:{value:[0,0,0]},uS:{value:[.5,.5,0]},uSunC:U.uSunC,uT:U.uT},`uniform sampler2D tA,tB;uniform vec3 uP,uS,uSunC;uniform float uT;varying vec2 vU;void main(){vec3 c=texture2D(tA,vU).rgb;vec3 n=texture2D(tA,vU+vec2(uP.x,0.)).rgb+texture2D(tA,vU-vec2(uP.x,0.)).rgb+texture2D(tA,vU+vec2(0.,uP.y)).rgb+texture2D(tA,vU-vec2(0.,uP.y)).rgb;c+=clamp(c-n*.25,-.08,.08)*.45;
-vec3 b=texture2D(tB,vU).rgb,r=vec3(0.);vec2 d=(uS.xy-vU)*.075,p=vU;float w=1.;for(int i=0;i<12;i++){p+=d;r+=texture2D(tB,p).rgb*w;w*=.9;}c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(b*.34,0.,1.));c+=r*uSunC*.02*uS.z*(1.-.6*dot(c,vec3(.33)));
+vec3 b=texture2D(tB,vU).rgb,r=vec3(0.);vec2 d=(uS.xy-vU)*.075,p=vU;float w=1.;if(uS.z>.01)for(int i=0;i<12;i++){p+=d;r+=texture2D(tB,p).rgb*w;w*=.9;}c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(b*.34,0.,1.));c+=r*uSunC*.02*uS.z*(1.-.6*dot(c,vec3(.33)));
 c=mix(c,c*c*(3.-2.*c),.32);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.1);c+=mix(vec3(-.012,.004,.022),vec3(.02,.008,-.014),smoothstep(.1,.8,l));vec2 q=vU-.5;c*=1.-dot(q,q)*.52;c+=(fract(sin(dot(vU+fract(uT),vec2(12.9,78.2)))*43758.5)-.5)/200.;gl_FragColor=vec4(c,1.);}`);
 const pass=(m,to)=>{QM.material=m;ren.setRenderTarget(to);ren.render(QS,cam)};
 const canvas=$('view'),ren=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});let RT,quality=2,ratio=1;
 const blank=new T.WebGLRenderTarget(4,4);
-function setQuality(q){quality=q;U.uSh.value=q>0?1:0;if(RT)RT.dispose();const n=q>1?2048:1024;U.uGrain.value=n;RT=new T.WebGLRenderTarget(n,n,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false});ratio=min(devicePixelRatio||1,q>1?1.5:q?1.2:1);film=q>0;resize()}
-function resize(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(ratio);ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?64:52;cam.updateProjectionMatrix();if(film){const a=floor(w*ratio),b=floor(h*ratio),o={minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false};for(const t of[A0,B0,B1])if(t)t.dispose();A0=new(T.WebGLMultisampleRenderTarget||T.WebGLRenderTarget)(a,b,o);B0=new T.WebGLRenderTarget(a>>2,b>>2,o);B1=new T.WebGLRenderTarget(a>>2,b>>2,o)}}
-let beat=0;const freshShadow=()=>{beat=0};
+/* Sharpness is never traded away: the picture always has as many dots as the screen has (big phone screens stop at 1.75-2).
+   A slower device gives up things the eye misses instead: shadow detail, how often shadows refresh, some grass, glow */
+const CAP=[1.5,1.75,2];let px=null;
+function setQuality(q){quality=q;const n=q>1?2048:1024;U.uSh.value=1;if(!RT||RT.width!=n){if(RT)RT.dispose();U.uGrain.value=n;RT=new T.WebGLRenderTarget(n,n,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false})}U.uFine.value=q>0?1:0;film=true;beat=0;resize()}
+function resize(){const w=innerWidth,h=innerHeight,dpr=devicePixelRatio||1;ratio=dpr<=1.5?dpr:max(1.5,min(dpr,CAP[quality]));let a=Math.round(w*ratio),b=Math.round(h*ratio);if(ratio==dpr&&px&&abs(px[0]-a)<4&&abs(px[1]-b)<4)[a,b]=px;
+ ren.setPixelRatio(1);ren.setSize(a,b,false);cam.aspect=w/h;cam.fov=w<h?64:52;cam.updateProjectionMatrix();const o={minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false};for(const t of[A0,B0,B1])if(t)t.dispose();A0=new(T.WebGLMultisampleRenderTarget||T.WebGLRenderTarget)(a,b,o);A0.samples=quality?4:2;B0=new T.WebGLRenderTarget(max(2,a>>2),max(2,b>>2),o);B1=new T.WebGLRenderTarget(max(2,a>>2),max(2,b>>2),o)}
+/* the screen's own count of dots, exact even at 125% scaling */
+try{new ResizeObserver(e=>{const s=e[0].devicePixelContentBoxSize?.[0];if(!s)return;const n=[s.inlineSize,s.blockSize];if(px&&px[0]==n[0]&&px[1]==n[1])return;px=n;if(RT&&(canvas.width!=n[0]||canvas.height!=n[1])&&ratio==(devicePixelRatio||1))resize()}).observe(canvas,{box:'device-pixel-content-box'})}catch{}
+/* watch the pace over two seconds at a time; the busy first moments do not count */
+let pT=0,pN=0,pSkip=4;function pace(real,go){if(real>.4){pSkip=1.5;pT=pN=0;return}if(pSkip>0){pSkip-=real;return}pT+=real;pN++;if(pT<2)return;const avg=pT/pN;pT=pN=0;if(avg>.031&&quality>0&&go){setQuality(quality-1);pSkip=2}}
+const freshShadow=()=>{beat=0};
 function render(cx,cy,cz){pump(cx,cz,beat<4?45:4);
- if(U.uSh.value&&beat++%2==0){for(const c of chunks)if(c.m){c.m.frustumCulled=c.f.frustumCulled=false;c.f.visible=false;c.m.visible=hypot(c.x-cx,c.z-cz)<50}const vis=noShadow.map(o=>o.visible),g=56/(quality>1?2048:1024),R=U.uR.value,V=U.uU.value,S=U.uSun.value,c=[cx,cy,cz],a=Math.round((c[0]*R[0]+c[1]*R[1]+c[2]*R[2])/g)*g,b=Math.round((c[0]*V[0]+c[1]*V[1]+c[2]*V[2])/g)*g,d=c[0]*S[0]+c[1]*S[1]+c[2]*S[2];U.uC.value=[0,1,2].map(i=>R[i]*a+V[i]*b+S[i]*d);
+ if(U.uSh.value&&beat++%(quality?2:3)==0){for(const c of chunks)if(c.m){c.m.frustumCulled=c.f.frustumCulled=false;c.f.visible=false;c.m.visible=hypot(c.x-cx,c.z-cz)<50}const vis=noShadow.map(o=>o.visible),g=56/(quality>1?2048:1024),R=U.uR.value,V=U.uU.value,S=U.uSun.value,c=[cx,cy,cz],a=Math.round((c[0]*R[0]+c[1]*R[1]+c[2]*R[2])/g)*g,b=Math.round((c[0]*V[0]+c[1]*V[1]+c[2]*V[2])/g)*g,d=c[0]*S[0]+c[1]*S[1]+c[2]*S[2];U.uC.value=[0,1,2].map(i=>R[i]*a+V[i]*b+S[i]*d);
   noShadow.forEach(o=>o.visible=false);U.uDepth.value=1;U.uShadow.value=blank.texture;ren.setClearColor(0xffffff,1);ren.setRenderTarget(RT);ren.clear();ren.render(scene,cam);ren.setRenderTarget(null);U.uDepth.value=0;U.uShadow.value=RT.texture;noShadow.forEach((o,i)=>o.visible=vis[i])}for(const c of chunks)if(c.m){const d=hypot(cam.position.x-c.x,cam.position.z-c.z,cam.position.y*.6);c.far=d>(c.far?21:24);c.m.frustumCulled=c.f.frustumCulled=true;c.m.visible=!c.far;c.f.visible=c.far}
  if(!film)return ren.render(scene,cam);
  ren.setRenderTarget(A0);ren.render(scene,cam);const w=1/A0.width,h=1/A0.height;mBright.uniforms.tA.value=A0.texture;mBright.uniforms.uP.value=[w*1.500,h*1.500,0];pass(mBright,B0);
