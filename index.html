@@ -476,6 +476,8 @@ class Char{constructor(kind,x,z,ry=0,s=1){this.m=mat();const u=this.m.uniforms;u
   this.o.position.set(this.x,this.y+(.42*(cos(max(abs(s*A),.0))-1)+.035*w*c*c)*S,this.z);this.o.rotation.y=this.ry;const sq=1-.012*w*cos(this.ph*2)+.006*id*br;if(!this.own||this.kind!='hero')this.body.scale.set(2-sq,sq,2-sq);if(this.held.length)this.grip()}}
 
 /* ===== sound: adaptive gamelan score, nature, effects, character voices ===== */
+/* one download per file, kept in memory; two more tries when the connection drops */
+const BYTES={},grab=u=>BYTES[u]??=(async()=>{for(const w of[0,500,1500]){if(w)await new Promise(r=>setTimeout(r,w));try{const r=await fetch(u);if(r.ok)return await r.arrayBuffer()}catch{}}delete BYTES[u];return null})();
 const SLEN=[0,2,5,7,9],PENT=[0,2,4,7,9],MIN=[0,3,5,7,10];
 const I=[0,4,7],V=[-5,-1,2],vi=[-3,0,4],IV=[-7,-3,0],i_=[0,3,7],VI=[-4,0,3],VII=[-2,2,5],iv=[-7,-4,0];
 /* the SEGARA melody: heard in the menu, at rest, at the farewell and in full at the end */
@@ -543,7 +545,7 @@ class Sound{
  muffle(on){this.lp.frequency.setTargetAtTime(on?480:18000,this.ac.currentTime,.12)}
  /* --- nature: endless beds whose level the game sets --- */
  /* recordings: fetched the first time a scene needs them; drawn beds below stand in until then */
- rec(n){return(this.recs??={})[n]??=fetch('sound/'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>this.ac.decodeAudioData(b)).catch(()=>null)}
+ rec(n){return(this.recs??={})[n]??=grab('sound/'+n+'.mp3').then(b=>b&&this.ac.decodeAudioData(b.slice(0))).catch(()=>null)}
  ready(...n){n.forEach(q=>this.rec(q))}
  async loop(n,g,after){const b=await this.rec(n);if(!b)return after?.();const ac=this.ac,r=b.sampleRate,f=r*1.500|0,len=b.length-f-(r*.1|0),o=ac.createBuffer(1,len,r),a=b.getChannelData(0),d=o.getChannelData(0),s=r*.05|0;for(let i=0;i<len;i++)d[i]=a[i+s];for(let i=0;i<f;i++){const u=i/f;d[i]=d[i]*Math.sqrt(u)+a[len+i+s]*Math.sqrt(1-u)}const q=ac.createBufferSource();q.buffer=o;q.loop=true;q.connect(g);q.start(0,Math.random()*o.duration)}
  async shot(n,{v=1,rate=1,lp=18000,pan=0,delay=0,to=this.sfx}={}){const b=await this.rec(n);if(!b)return false;const t=this.ac.currentTime+delay,s=this.ac.createBufferSource(),f=this.ac.createBiquadFilter(),g=this.ac.createGain();s.buffer=b;s.playbackRate.value=rate;f.type='lowpass';f.frequency.value=lp;g.gain.value=v;s.connect(f).connect(g).connect(this.pan(pan,to));s.start(t);s.onended=()=>g.disconnect();return true}
