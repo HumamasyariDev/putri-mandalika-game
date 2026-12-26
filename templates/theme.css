@@ -41,3 +41,5 @@ body{color:var(--shell);font-family:var(--b)}h1,h2,.t{font-family:var(--h);font-
 @media(max-width:760px) and (max-height:720px){#menu,#splash,#menu.on,#splash.on{padding-top:74px}}
 @media(max-height:520px) and (min-aspect-ratio:1/1){#menu,#splash,#menu.on,#splash.on{padding-top:10px}#menu .logo,#splash .logo{width:min(44vw,62vh)}#menu .front,#splash .front{gap:8px}#menu .front{flex-flow:row wrap;justify-content:center}#menu .front::after{flex:1 0 100%}#menu .front .big{min-height:46px;font-size:20px;padding:6px 28px}#menu .mini{gap:8px}#menu .mini .sm{min-height:44px;padding:6px 16px;font-size:15px}#menu #how{display:none}#purseM{top:10px;right:12px;min-height:44px}#splash p{padding:8px 22px 9px;font-size:17px}}
 #menu,#splash,#menu.on,#splash.on{grid-template-columns:100%;place-content:stretch;place-items:start center}#menu .front,#splash .front{align-self:end}
+/* wide screens: the drum board stands to the right, so the prince and the hero stay in view */
+@media(min-width:900px) and (min-aspect-ratio:5/4){#drum.on{left:auto;right:7vw;transform:none}}
