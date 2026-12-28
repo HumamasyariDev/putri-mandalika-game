@@ -122,11 +122,14 @@ const rain=(()=>{const P=[],X=[];for(let i=0;i<900;i++){const x=rnd(i,1)*36,y=rn
 /* moods: the light of each hour */
 const MOODS={
  noon:{top:'#1f7fc0',hor:'#bfe6ef',sun:[.5,.8,.45],sc:[1.1,1,.8],amb:'#83abc4',gnd:'#6a7a5c',fog:.0062,disc:[.5,.8,.45],dc:'#ffffff',ds:.05,star:0,cl:'#ffffff',cw:.55,sa:'#6fe6d2',sb:'#0b6f8c'},
+ /* the same light as gold, dawn and night, with the sun or moon over the bay as seen from the cliff */
+ goldC:{as:'gold',disc:[.95,.150,.2]},dawnC:{as:'dawn',sun:[-.62,.5,.5],disc:[.95,.1,.18]},nightC:{as:'night',sun:[-.6,.62,.35],disc:[.94,.330,.1]},
  gold:{top:'#3f7fa6',hor:'#ffc88f',sun:[-.72,.5,.42],sc:[1.35,.92,.55],amb:'#a9a6c8',gnd:'#8a6f62',fog:.0075,disc:[-.8,.17,-.5],dc:'#fff2c8',ds:.075,star:0,cl:'#ffd9b8',cw:.6,sa:'#7fe0c8',sb:'#136a7e'},
  dusk:{top:'#1f3f6e',hor:'#ff9a78',sun:[-.72,.42,.36],sc:[.95,.5,.42],amb:'#7f86b8',gnd:'#5a4a62',fog:.009,disc:[-.8,.07,-.5],dc:'#ffd9a0',ds:.085,star:.35,cl:'#e88a8c',cw:.6,sa:'#5fbab8',sb:'#154a68'},
  storm:{top:'#2a2440',hor:'#8d5a74',sun:[-.5,.7,.3],sc:[.5,.36,.42],amb:'#7a749a',gnd:'#4c4458',fog:.015,disc:[-.8,-.3,-.5],dc:'#000000',ds:.01,star:0,cl:'#5a3f5e',cw:1.05,sa:'#4a8a96',sb:'#1b3a52'},
  night:{top:'#07142c',hor:'#28506e',sun:[.45,.75,-.35],sc:[.3,.4,.58],amb:'#4a6494',gnd:'#28344c',fog:.0115,disc:[.42,.42,-.8],dc:'#fff6e0',ds:.045,star:1,cl:'#2c466a',cw:.5,sa:'#2f7f94',sb:'#0b2c46'},
  dawn:{top:'#35659a',hor:'#ffb08c',sun:[.3,.42,.8],sc:[1.25,.8,.58],amb:'#a99cc4',gnd:'#80686a',fog:.008,disc:[.12,.13,1],dc:'#fff0c4',ds:.09,star:.12,cl:'#ffc2b0',cw:.6,sa:'#86dccb',sb:'#1b6680'}};
+for(const k in MOODS)if(MOODS[k].as){const{as,...o}=MOODS[k];MOODS[k]={...MOODS[as],...o}}
 for(const m of Object.values(MOODS))for(const k in m)if(typeof m[k]=='string')m[k]=rgb(m[k]);
 const now=JSON.parse(JSON.stringify(MOODS.gold));let moodName='gold',moodSpeed=.7;
 function light(dt,snap){const m=MOODS[moodName],q=snap?1:1-exp(-dt*moodSpeed);for(const k in now)now[k]=Array.isArray(now[k])?mix(now[k],m[k],q):lerp(now[k],m[k],q);const n=now,l=hypot(...n.sun);U.uSun.value=n.sun.map(v=>v/l);U.uSunC.value=n.sc;U.uAmb.value=n.amb;U.uGnd.value=n.gnd;U.uTop.value=n.top;U.uHor.value=n.hor;U.uFog.value=n.fog;U.uDisc.value=n.disc;U.uDiscC.value=[...n.dc,n.ds];U.uStar.value=n.star;U.uCloud.value=[...n.cl,n.cw];U.uSeaA.value=mix([0,0,0],n.sa,.55+.45*cl(n.sc[0]));U.uSeaB.value=n.sb;

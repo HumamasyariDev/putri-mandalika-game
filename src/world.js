@@ -106,7 +106,9 @@ const rawH=(x,z)=>{const a=atan2(x,z+12);let d=1-hypot(x/64,(z+12)/38)+.018*sin(
 /* a stored height grid keeps every lookup cheap */
 const HN=321,HG=new Float32Array(HN*HN),HS=.5;for(let j=0;j<HN;j++)for(let i=0;i<HN;i++)HG[j*HN+i]=i%2||j%2?0:rawH(i*HS-80,j*HS-72);
 for(let j=0;j<HN;j++)for(let i=0;i<HN;i++){const k=j*HN+i;if(i%2&&j%2)HG[k]=(HG[k+HN-1]+HG[k-HN+1])/2;else if(i%2)HG[k]=(HG[k-1]+HG[k+1])/2;else if(j%2)HG[k]=(HG[k-HN]+HG[k+HN])/2}
-const H=(x,z)=>{const u=(x+80)/HS,v=(z+72)/HS;if(u<0||v<0||u>=HN-1||v>=HN-1)return rawH(x,z);const i=floor(u),j=floor(v),f=u-i,g=v-j,k=j*HN+i;return lerp(lerp(HG[k],HG[k+1],f),lerp(HG[k+HN],HG[k+HN+1],f),g)};
+/* a scene of the story may stand on ground that is not part of the island (the cliff) */
+let bluff=null;
+const H=(x,z)=>{if(bluff){const y=bluff(x,z);if(y!==null)return y}const u=(x+80)/HS,v=(z+72)/HS;if(u<0||v<0||u>=HN-1||v>=HN-1)return rawH(x,z);const i=floor(u),j=floor(v),f=u-i,g=v-j,k=j*HN+i;return lerp(lerp(HG[k],HG[k+1],f),lerp(HG[k+HN],HG[k+HN+1],f),g)};
 const COL=[];/* round obstacles: x, z, radius */
 /* scenery is cut into tiles. A tile is built the first time the view comes near, nearest first, a little each frame */
 const chunks=[],cmap={},cam0={x:0,z:0};
@@ -124,7 +126,7 @@ for(let i=0,n=0;i<900&&n<70;i++){const x=(rnd(i,41)-.5)*116,z=-46+rnd(i,42)*62,h
 for(let i=0,n=0;i<700&&n<70;i++){const x=(rnd(i,51)-.5)*118,z=-46+rnd(i,52)*64;if(H(x,z)>1.7&&clear(x,z,1.5)){place(bush,x,z,.6+rnd(i,53)*.7,i,.85);n++}}
 for(let i=0,n=0;i<600&&n<44;i++){const x=(rnd(i,61)-.5)*130,z=-50+rnd(i,62)*84,h=H(x,z);if((h>-.9&&h<.5&&abs(x)>22||h>5)&&clear(x,z)){const s=.4+rnd(i,63)*1.3;place(rock[i%3],x,z,s,i,.85);n++}}
 [[-30,33,3],[-26,31,1.6],[31,33,3.2],[27,31.5,1.5],[-70,-8,3],[70,-6,2.6]].forEach(([x,z,s],i)=>place(rock[i%3],x,z,s,i,.9));
-{const n=HN,D=new Uint8Array(n*n*4);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i*HS-80,z=j*HS-72,h=HG[j*n+i],k=j*n+i,q=cl(floor((h+4)/26*65535),0,65535),st=hypot((HG[k+1]??h)-h,(HG[k+n]??h)-h)/HS;D[k*4]=q>>8;D[k*4+1]=q&255;let g=ss(1.620,1.950,h)*ss(1.100,.6,st)*ss(1.150,1.900,pathD(x,z)+(vnoise(x*.9,z*.9)-.5)*.8)*ss(7.200,9.500,hypot(x,z+6)+vnoise(x*.6,z*.6)*2);if(z>9&&abs(x)<24)g*=ss(14,9,z);for(const c of CAMP)g*=ss(3.500,6,hypot(x-c[0],z-c[1]));for(const c of HOUSES)g*=ss(1.300,2.200,hypot(x-c[0],z-c[1]));if(abs(x)<4.200&&z>-24.500&&z<-17)g=0;D[k*4+2]=g*255;D[k*4+3]=255}const t=new T.DataTexture(D,n,n,T.RGBAFormat,T.UnsignedByteType);t.needsUpdate=true;HT.value=t}
+let HTD=null;{const n=HN,D=new Uint8Array(n*n*4);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i*HS-80,z=j*HS-72,h=HG[j*n+i],k=j*n+i,q=cl(floor((h+4)/26*65535),0,65535),st=hypot((HG[k+1]??h)-h,(HG[k+n]??h)-h)/HS;D[k*4]=q>>8;D[k*4+1]=q&255;let g=ss(1.620,1.950,h)*ss(1.100,.6,st)*ss(1.150,1.900,pathD(x,z)+(vnoise(x*.9,z*.9)-.5)*.8)*ss(7.200,9.500,hypot(x,z+6)+vnoise(x*.6,z*.6)*2);if(z>9&&abs(x)<24)g*=ss(14,9,z);for(const c of CAMP)g*=ss(3.500,6,hypot(x-c[0],z-c[1]));for(const c of HOUSES)g*=ss(1.300,2.200,hypot(x-c[0],z-c[1]));if(abs(x)<4.200&&z>-24.500&&z<-17)g=0;D[k*4+2]=g*255;D[k*4+3]=255}HTD=D;const t=new T.DataTexture(D,n,n,T.RGBAFormat,T.UnsignedByteType);t.needsUpdate=true;HT.value=t}
 const GU={uGC:{value:[0,0,0]},uFeet:{value:[0,0,0]}},grassGeo=n=>{const P=[],X=[],N=[];for(let i=0;i<n;i++){const x=rnd(i,81)*36,z=rnd(i,82)*36,a=rnd(i,83)*PI,q=rnd(i,84),s=.6+rnd(i,85)*.75;for(const[u,v]of[[-1,0],[1,0],[0,1]]){P.push(x,s,z);N.push(cos(a),q,sin(a));X.push(u,v,rnd(i,86))}}return geom({position:P,normal:N,aX:X})};
 const grassMat=new T.ShaderMaterial({uniforms:{...U,...GU,uHT:HT},side:T.DoubleSide,vertexShader:`attribute vec3 aX;uniform sampler2D uHT,uShadow;uniform vec3 uGC,uFeet,uC,uR,uU,uSun;uniform float uT,uSh;varying vec3 vW,vK;varying float vS;${NOISE}
 vec4 px(vec2 i){return texture2D(uHT,(i+.5)/${HN}.);}
